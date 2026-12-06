@@ -23,7 +23,7 @@ public final class ContractRuntime {
         if (plan.checks().isEmpty() && plan.invariants().isEmpty()) {
             return null;
         }
-        var frame = new InvocationContext(target, method, arguments, plan, false);
+        var frame = new InvocationContext(target, method, arguments, plan);
         push(frame);
         boolean entered = false;
         try {
@@ -71,17 +71,20 @@ public final class ContractRuntime {
         }
     }
 
-    static boolean evaluating() {
+    private static boolean evaluating() {
         var frame = current();
         return frame != null && frame.phase != BODY;
     }
 
-    static void checkConstructed(Object target) {
-        var plan = ContractExecutor.constructorPlanFor(target.getClass());
+    public static void checkConstructed(Object target, Class<?> declaringType) {
+        if (evaluating()) {
+            return;
+        }
+        var plan = ContractExecutor.constructorPlanFor(declaringType);
         if (plan.invariants().isEmpty()) {
             return;
         }
-        var frame = new InvocationContext(target, null, new Object[0], plan, true);
+        var frame = new InvocationContext(target, null, new Object[0], plan);
         push(frame);
         try {
             checkInvariants(frame);
@@ -91,8 +94,7 @@ public final class ContractRuntime {
     }
 
     private static void checkInvariants(InvocationContext frame) {
-        if (frame.plan.invariants().isEmpty()
-                || (!frame.constructor && ConstructionRuntime.isConstructing(frame.target))) {
+        if (frame.plan.invariants().isEmpty()) {
             return;
         }
         frame.phase = INVARIANT;

@@ -1,0 +1,12 @@
+io\github\Mehrdadmoradli\c4jnext\annotations\Contract$InheritedType.class
+io\github\Mehrdadmoradli\c4jnext\UsageError.class
+io\github\Mehrdadmoradli\c4jnext\agent\C4JNextAgent$1.class
+io\github\Mehrdadmoradli\c4jnext\annotations\Contract.class
+io\github\Mehrdadmoradli\c4jnext\runtime\ContractBinding.class
+io\github\Mehrdadmoradli\c4jnext\runtime\ContractResolver$2.class
+io\github\Mehrdadmoradli\c4jnext\annotations\ContractReference.class
+io\github\Mehrdadmoradli\c4jnext\agent\C4JNextAgent$2.class
+io\github\Mehrdadmoradli\c4jnext\runtime\ContractResolver$1.class
+io\github\Mehrdadmoradli\c4jnext\annotations\Target.class
+io\github\Mehrdadmoradli\c4jnext\ContractError.class
+io\github\Mehrdadmoradli\c4jnext\annotations\ClassInvariant.class

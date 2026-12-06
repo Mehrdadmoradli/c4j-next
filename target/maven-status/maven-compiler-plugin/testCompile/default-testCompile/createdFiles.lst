@@ -1,0 +1,12 @@
+fixture\DiscoveryApp$Control.class
+fixture\InheritanceIT.class
+fixture\OldExpressionsIT.class
+fixture\InvocationIsolationIT.class
+fixture\DiscoveryIT$Output.class
+io\github\Mehrdadmoradli\c4jnext\runtime\InheritanceApp$1.class
+fixture\DiscoveryApp$BankAccountContract.class
+fixture\InvariantIT.class
+fixture\MethodContractsIT.class
+fixture\DiscoveryApp$BankAccount.class
+fixture\DiscoveryApp.class
+fixture\DiscoveryIT.class

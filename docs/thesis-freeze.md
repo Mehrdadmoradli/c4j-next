@@ -52,9 +52,33 @@ The reference uses Javassist 3.33.0-GA and Log4j 1.2.16 on its agent boot classp
 
 The packaged-agent test also covers a supported `old()` entry dependency participating in the precondition result. C4J's `PreAndPostConditionTransformer.getPreConditions()` includes methods with such dependencies. Executable parity for this case is unavailable on the verification setup because the legacy rewrite produces a `VerifyError` for a missing stack map frame. Run the comparison with `-IncludeEntryDependencies` to reproduce that limitation.
 
+## Constructor invariant timing
+
+A follow-up comparison on 2026-12-06 traced one successful construction of a subclass `B` extending `A`. Both classes had a directly associated contract with one invariant. The fixture called `new B()`. The constructor `B()` delegated to `B(int)` through `this(1)`, and `B(int)` called `super()`. Each invariant printed a distinct marker so its evaluation could be located relative to the constructor bodies.
+
+| Constructor body just completed | C4J 6.0.0 invariant evaluations | Phase 7 C4J Next | Revised C4J Next |
+|---|---|---|---|
+| `A()`, reached through `super()` | A | None | A |
+| `B(int)`, reached through `this(1)` | A, then B | None | A, then B |
+| `B()`, the outermost constructor | A, then B | A, then B | A, then B |
+| **Total for one application object** | **A three times, B twice** | **A once, B once** | **A three times, B twice** |
+
+The timing changes what an invariant can observe. C4J checked the superclass state before the subclass constructor resumed. It also checked the subclass state before the outer `B()` body ran. The Phase 7 prototype waited until the complete object had been initialized. A field assigned in the outer constructor can therefore satisfy an invariant at the prototype’s check point even if it would fail an earlier C4J check. Conversely, an intermediate violation that the outer constructor repairs can escape detection in the Phase 7 prototype. These consequences follow from the observed timing. The fixture itself completed successfully with both agents.
+
+After the implementation change, the same probe produced the C4J sequence at all three exits. The revised agent selects invariants using the class declaring the returning constructor. An exceptional exit skips its own check. Earlier successful exits in the same chain have already checked their invariants.
+
+The comparison used Java 25 with assertions enabled, the supplied `c4j-6.0.0-for-java-8.jar` with Javassist 3.33.0-GA, and the packaged C4J Next agent. The two fixture versions used the same constructor bodies and invariant markers, with the imports adapted to each API. The table counts invariant markers for the application construction. The C4J Next trace also printed constructor-body messages when it created contract instances. The existing prototype fixture separately exercises constructor delegation, superclass construction, and exceptional exits. [InvariantApp.java](../src/tests/java/fixture/InvariantApp.java)
+
+### Compatibility limitation during construction
+
+The revised prototype reproduced the C4J 6.0.0 invariant order at all three successful constructor exits in the probe above. Two differences remain relevant when a constructor calls an instrumented method on the object being initialized.
+
+1. **When the method body executes.** In the C4J getter probe, the constructor called a public getter before setting the field required by its invariant. The getter body executed and C4J reported the violation at getter exit. C4J Next evaluates method invariants at entry as well. If the entry check fails, the getter body never executes. Any side effects in that body can therefore differ between the two agents.
+2. **What happens when construction fails.** In the same C4J probe, the getter violation caused the constructor to exit exceptionally. C4J evaluated the invariant a second time as the constructor unwound. C4J Next checks constructor invariants only on normal return, so the failure propagates without that second evaluation. The reference observation covers this specific failure path. The behavior of C4J for other causes of constructor failure remains unverified here.
+
 ## Architecture and limits
 
-Method advice drives a thread-local stack of invocation frames. An immutable plan carries ordered checks at each boundary and holds the association metadata outside the invocation. Entry snapshots retain object identity. Constructor instrumentation tracks receiver initialization and checks invariants after successful outermost construction. Byte Buddy drives method instrumentation and ASM handles constructor boundaries and `old()` call sites.
+Method advice drives a thread-local stack of invocation frames. An immutable plan carries ordered checks at each boundary and holds the association metadata outside the invocation. Entry snapshots retain object identity. The frozen build checked invariants after successful outermost construction. The revised agent uses Byte Buddy exit advice on successful constructor returns. Calls to instrumented methods during construction use ordinary method checks. ASM handles `old()` call sites.
 
 The comparison covers C4J's default precondition policy with violations thrown. C4J Next also evaluates ordinary invariants at method entry as required by Phase 3. The reference runs ordinary invariant bodies at exit. C4J Next uses contract instances per invocation and pairs synthetic delegates with separate superclass boundaries. Preconditions across a generated delegate and the superclass body are evaluated in their respective frames. Exact composition across those frames has no parity claim. The same applies to deeper mixtures of interface and superclass failures and to explicit `super` calls that enter another instrumented method. Basic diamond discovery is covered by `InheritanceIT`.
 
