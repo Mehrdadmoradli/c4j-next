@@ -15,7 +15,7 @@ class InvocationIsolationIT {
     @Test
     void isolatesCallsAndPreservesApplicationFailures() throws Exception {
         String fixture = "io.github.Mehrdadmoradli.c4jnext.runtime.InvocationIsolationApp";
-        var output = DiscoveryIT.launchFixture(temp, fixture, true, false);
+        var output = DiscoveryIT.launchFixture(temp, fixture, true);
         assertEquals(List.of("invocation isolation passed"), output.stdout());
         assertTrue(output.stderr().stream().noneMatch(line -> line.startsWith("C4J Next could not transform")),
                 output.stderr().toString());

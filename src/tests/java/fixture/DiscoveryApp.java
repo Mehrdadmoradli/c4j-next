@@ -12,7 +12,17 @@ public class DiscoveryApp {
         }
     }
 
-    static class BankAccountContract extends BankAccount {}
+    static class BankAccountContract extends BankAccount {
+        static int checks;
+
+        @Override
+        int deposit(int amount) {
+            if (io.github.Mehrdadmoradli.c4jnext.Condition.preCondition()) {
+                checks++;
+            }
+            return 0;
+        }
+    }
     static class Control extends BankAccount {}
 
     public static void main(String[] args) {
@@ -20,5 +30,6 @@ public class DiscoveryApp {
         Control control = new Control();
         System.out.println(account.deposit(5) + "/" + account.balance);
         System.out.println(control.deposit(3) + "/" + control.balance);
+        System.out.println("checks=" + BankAccountContract.checks);
     }
 }

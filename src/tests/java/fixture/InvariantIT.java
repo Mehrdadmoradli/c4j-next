@@ -14,7 +14,7 @@ class InvariantIT {
 
     @Test
     void checksInvariantsOnlyAtApplicableMethodAndConstructionBoundaries() throws Exception {
-        var output = DiscoveryIT.launchFixture(temp, "fixture.InvariantApp", true, false);
+        var output = DiscoveryIT.launchFixture(temp, "fixture.InvariantApp", true);
         assertEquals(List.of("invariants passed"), output.stdout());
         assertTrue(output.stderr().stream().noneMatch(line -> line.startsWith("C4J Next could not transform")),
                 output.stderr().toString());

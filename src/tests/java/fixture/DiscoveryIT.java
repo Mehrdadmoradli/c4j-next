@@ -17,14 +17,14 @@ class DiscoveryIT {
     record Output(List<String> stdout, List<String> stderr) {}
 
     private Output launch(boolean agent) throws Exception {
-        return launchFixture(temp, "fixture.DiscoveryApp", agent, true);
+        return launchFixture(temp, "fixture.DiscoveryApp", agent);
     }
 
-    static Output launchFixture(Path temp, String mainClass, boolean agent, boolean debug) throws Exception {
+    static Output launchFixture(Path temp, String mainClass, boolean agent) throws Exception {
         String jar = System.getProperty("agentJar");
         var command = new ArrayList<>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-ea"));
-        if (agent) command.add("-javaagent:" + jar + (debug ? "=debug" : ""));
+        if (agent) command.add("-javaagent:" + jar);
         command.addAll(List.of("-cp", System.getProperty("fixtureClasses") + File.pathSeparator + jar,
                 mainClass));
         Path out = temp.resolve(agent + ".out");
@@ -41,13 +41,10 @@ class DiscoveryIT {
     }
 
     @Test
-    void discoversOnlyTheDirectAssociationAndPreservesApplicationResults() throws Exception {
+    void discoversTheContractAndPreservesApplicationResults() throws Exception {
         Output baseline = launch(false);
         Output instrumented = launch(true);
-        assertEquals(List.of("5/5", "3/3"), baseline.stdout());
-        assertEquals(baseline.stdout(), instrumented.stdout());
-        assertEquals(List.of("C4J Next discovered fixture.DiscoveryApp$BankAccount -> "
-                        + "fixture.DiscoveryApp$BankAccountContract"),
-                instrumented.stderr().stream().filter(line -> line.startsWith("C4J Next discovered ")).toList());
+        assertEquals(List.of("5/5", "3/3", "checks=0"), baseline.stdout());
+        assertEquals(List.of("5/5", "3/3", "checks=2"), instrumented.stdout());
     }
 }

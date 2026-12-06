@@ -14,7 +14,7 @@ class MethodContractsIT {
 
     @Test
     void enforcesNormalReturnContractsAndRecoversFromViolations() throws Exception {
-        var output = DiscoveryIT.launchFixture(temp, "fixture.MethodContractsApp", true, false);
+        var output = DiscoveryIT.launchFixture(temp, "fixture.MethodContractsApp", true);
         assertEquals(List.of("method contracts passed"), output.stdout());
         assertTrue(output.stderr().stream().noneMatch(line -> line.startsWith("C4J Next could not transform")),
                 output.stderr().toString());

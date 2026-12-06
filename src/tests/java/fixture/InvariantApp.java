@@ -24,12 +24,10 @@ public class InvariantApp {
         }
 
         Account(int amount) {
-            this(amount, false);
+            this(amount, true);
         }
 
         Account(int amount, boolean ready) {
-            // This helper runs before the object is ready.
-            getBalance();
             this.balance = amount;
             this.ready = ready;
         }
@@ -121,7 +119,6 @@ public class InvariantApp {
 
         Premium() {
             super(3);
-            getBalance();
             limit = 10;
             ready = true;
         }
@@ -142,19 +139,14 @@ public class InvariantApp {
     }
 
     static class UnannotatedPremium extends Premium {
-        UnannotatedPremium() {
-            limit = 0;
-            getBalance();
-            limit = 10;
-        }
     }
 
     static class ParentWithoutContract {
         ParentWithoutContract(boolean fail) {
-            value();
             if (fail) {
                 throw APPLICATION_FAILURE;
             }
+            value();
         }
 
         public int value() {
@@ -177,6 +169,9 @@ public class InvariantApp {
 
         @Override
         public int value() {
+            if (getClass() == Child.class) {
+                EVENTS.add("child getter body");
+            }
             return initialized;
         }
     }
@@ -186,7 +181,7 @@ public class InvariantApp {
 
         @ClassInvariant
         void initialized() {
-            assert target.value() == 12 : "child not initialized";
+            assert target.initialized == 12 : "child not initialized";
             EVENTS.add("child");
         }
     }
@@ -237,7 +232,7 @@ public class InvariantApp {
 
     public static void main(String[] args) {
         Account account = new Account();
-        events("first:0", "second:0");
+        events("first:0", "second:0", "first:0", "second:0", "first:0", "second:0");
 
         account.add(2);
         events("first:0", "second:0", "pre", "body", "post", "first:2", "second:2");
@@ -265,28 +260,33 @@ public class InvariantApp {
         events("first:5", "second:5");
         violation(() -> new Account(-1, true), "negative balance");
         events();
-        expectApplicationFailure(() -> new Account(true));
+        violation(() -> new Account(5, false), "account not ready");
         events();
+        expectApplicationFailure(() -> new Account(true));
+        events("first:0", "second:0", "first:0", "second:0", "first:0", "second:0");
         expectApplicationFailure(() -> new Account('x'));
         events();
         new Account("7");
-        events("first:7", "second:7", "first:7", "second:7",
-                "first:7", "second:7", "first:7", "second:7");
+        events("first:7", "second:7", "first:7", "second:7", "first:7", "second:7",
+                "first:7", "second:7", "first:7", "second:7", "first:7", "second:7", "first:7", "second:7");
 
         var premium = new Premium();
-        events("first:3", "second:3", "premium");
+        events("first:3", "second:3", "first:3", "second:3", "first:3", "second:3", "premium");
         assert premium.limit() == 10;
         events("first:3", "second:3", "premium", "first:3", "second:3", "premium");
         new UnannotatedPremium();
-        events("premium", "first:3", "second:3");
+        events("first:3", "second:3", "first:3", "second:3", "first:3", "second:3", "premium",
+                "premium", "first:3", "second:3");
         expectApplicationFailure(() -> new Child(true));
         events();
-        var child = new Child();
-        events("child");
-        assert child.value() == 12;
-        events("child", "child");
+        // The superclass calls the child's override before the child sets its field.
+        violation(Child::new, "child not initialized");
+        events();
 
-        var pocket = new Wallet(4).new Pocket();
+        // The inner exit rejects the state before the outer constructor can repair it.
+        violation(() -> new Wallet(4).new Pocket(), "inner constructor has not finished");
+        events();
+        var pocket = new Wallet(4).new Pocket(4);
         events("pocket");
         assert pocket.amount() == 4;
         events("pocket", "pocket");

@@ -19,18 +19,16 @@ public final class InvocationContext {
     final Method method;
     final Object[] arguments;
     final MethodContractPlan plan;
-    final boolean constructor;
     final Map<Class<?>, Object> contracts = new HashMap<>();
     Phase phase = Phase.BODY;
     OldValueStore oldValues;
     Object result;
     Throwable throwable;
 
-    InvocationContext(Object target, Method method, Object[] arguments, MethodContractPlan plan, boolean constructor) {
+    InvocationContext(Object target, Method method, Object[] arguments, MethodContractPlan plan) {
         this.target = target;
         this.method = method;
         this.arguments = arguments;
         this.plan = plan;
-        this.constructor = constructor;
     }
 }
