@@ -42,8 +42,7 @@ final class ContractExecutor {
     private ContractExecutor() {}
 
     static MethodContractPlan planFor(Method method, boolean delegate) {
-        return PLANS.get(method.getDeclaringClass()).computeIfAbsent(new Boundary(method, delegate),
-                ContractExecutor::resolve);
+        return PLANS.get(method.getDeclaringClass()).computeIfAbsent(new Boundary(method, delegate), ContractExecutor::resolve);
     }
 
     static MethodContractPlan constructorPlanFor(Class<?> type) {
@@ -52,8 +51,7 @@ final class ContractExecutor {
 
     private static MethodContractPlan resolve(Boundary boundary) {
         Class<?> owner = boundary.method().getDeclaringClass();
-        var bindings = boundary.delegate() ? ContractResolver.introducedAt(owner)
-                : ContractResolver.bindingsFor(owner);
+        var bindings = boundary.delegate() ? ContractResolver.introducedAt(owner) : ContractResolver.bindingsFor(owner);
         var checks = new ArrayList<MethodContractPlan.Check>();
         for (var binding : bindings) {
             Method candidate = contractMethod(boundary.method(), binding);
@@ -71,7 +69,7 @@ final class ContractExecutor {
     }
 
     private static boolean strengthensInheritedPrecondition(ContractBinding binding, Method method) {
-        // C4J's default "undefined" policy tests the declarations of other contracted involved types.
+
         for (var ancestor : ContractResolver.bindingsFor(binding.targetType())) {
             if (ancestor.targetType() == binding.targetType()) {
                 continue;
@@ -80,7 +78,6 @@ final class ContractExecutor {
                 ancestor.targetType().getDeclaredMethod(method.getName(), method.getParameterTypes());
                 return true;
             } catch (NoSuchMethodException absent) {
-                // This contracted ancestor does not declare the signature.
             }
         }
         return false;
@@ -91,9 +88,7 @@ final class ContractExecutor {
     }
 
     private static Method contractMethod(Method targetMethod, ContractBinding binding) {
-        // Walk contract classes only. A method inherited from the target is application code.
-        for (Class<?> type = binding.contractType(); type != Object.class && type != binding.targetType();
-             type = type.getSuperclass()) {
+        for (Class<?> type = binding.contractType(); type != Object.class && type != binding.targetType(); type = type.getSuperclass()) {
             for (Method candidate : type.getDeclaredMethods()) {
                 if (matches(targetMethod, candidate)) {
                     return candidate;
@@ -107,8 +102,7 @@ final class ContractExecutor {
         int modifiers = candidate.getModifiers();
         return candidate.getName().equals(target.getName())
                 && Arrays.equals(candidate.getParameterTypes(), target.getParameterTypes())
-                && (target.getReturnType().isAssignableFrom(candidate.getReturnType())
-                    || candidate.getReturnType().isAssignableFrom(target.getReturnType()))
+                && (target.getReturnType().isAssignableFrom(candidate.getReturnType()) || candidate.getReturnType().isAssignableFrom(target.getReturnType()))
                 && !candidate.isAnnotationPresent(ClassInvariant.class)
                 && !candidate.isBridge() && !candidate.isSynthetic()
                 && !Modifier.isAbstract(modifiers) && !Modifier.isNative(modifiers)
@@ -122,8 +116,7 @@ final class ContractExecutor {
                 continue;
             }
             int modifiers = method.getModifiers();
-            if (method.getParameterCount() != 0 || Modifier.isStatic(modifiers)
-                    || Modifier.isAbstract(modifiers) || Modifier.isNative(modifiers)) {
+            if (method.getParameterCount() != 0 || Modifier.isStatic(modifiers) || Modifier.isAbstract(modifiers) || Modifier.isNative(modifiers)) {
                 throw new UsageError("@ClassInvariant must be a concrete zero-argument instance method: " + method);
             }
             annotated.put(method.getName() + descriptor(method), method);
@@ -131,7 +124,6 @@ final class ContractExecutor {
         if (annotated.isEmpty()) {
             return List.of();
         }
-        // C4J enumerates declared invariants in class-file order. Reflection does not guarantee that order.
         var ordered = new ArrayList<Method>();
         for (var method : classFileOf(contract).methods()) {
             Method invariant = annotated.get(method.methodName().stringValue() + method.methodType().stringValue());
@@ -154,16 +146,14 @@ final class ContractExecutor {
     private static Phases phasesOf(Method method) {
         String descriptor = descriptor(method);
         for (var candidate : classFileOf(method.getDeclaringClass()).methods()) {
-            if (!candidate.methodName().equalsString(method.getName())
-                    || !candidate.methodType().equalsString(descriptor)) {
+            if (!candidate.methodName().equalsString(method.getName()) || !candidate.methodType().equalsString(descriptor)) {
                 continue;
             }
             boolean pre = false;
             boolean post = false;
             int oldSites = 0;
             for (var element : candidate.code().orElseThrow()) {
-                if (element instanceof InvokeInstruction call
-                        && call.owner().asSymbol().descriptorString().equals(CONDITION)) {
+                if (element instanceof InvokeInstruction call && call.owner().asSymbol().descriptorString().equals(CONDITION)) {
                     if (call.type().equalsString("()Z")) {
                         pre |= call.name().equalsString("preCondition");
                         post |= call.name().equalsString("postCondition");
@@ -178,8 +168,7 @@ final class ContractExecutor {
     }
 
     private static boolean isOld(InvokeInstruction call) {
-        return call.owner().asSymbol().descriptorString().equals(CONDITION)
-                && call.name().equalsString("old") && call.type().equalsString(OldExpressionTransformer.OLD_DESCRIPTOR);
+        return call.owner().asSymbol().descriptorString().equals(CONDITION) && call.name().equalsString("old") && call.type().equalsString(OldExpressionTransformer.OLD_DESCRIPTOR);
     }
 
     static ClassModel classFileOf(Class<?> owner) {
@@ -200,7 +189,7 @@ final class ContractExecutor {
         boolean passed = false;
         Throwable lastFailure = null;
         for (var check : frame.plan.checks()) {
-            // C4J counts an entry dependency such as old() as an applicable precondition.
+
             if (!check.pre() && check.captures().isEmpty()) {
                 continue;
             }

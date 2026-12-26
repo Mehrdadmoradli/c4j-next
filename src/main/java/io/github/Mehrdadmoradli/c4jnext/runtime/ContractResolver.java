@@ -29,8 +29,7 @@ public final class ContractResolver {
                     continue;
                 }
                 Class<?> contract = contractFor(target, reference);
-                // The contract class itself can be instantiated by the runtime or directly by callers.
-                // It is never subject to the binding that names it.
+
                 if (contract.isAssignableFrom(type)) {
                     continue;
                 }
@@ -52,14 +51,12 @@ public final class ContractResolver {
     }
 
     static List<ContractBinding> introducedAt(Class<?> boundary) {
-        var inherited = boundary.getSuperclass() == null
-                ? List.<ContractBinding>of() : bindingsFor(boundary.getSuperclass());
+        var inherited = boundary.getSuperclass() == null ? List.<ContractBinding>of() : bindingsFor(boundary.getSuperclass());
         return bindingsFor(boundary).stream().filter(binding -> !inherited.contains(binding)).toList();
     }
 
-    // Matches C4J's InvolvedTypeInspector: combine already ordered subtrees, then reverse at this node.
-    public static <T> List<T> inspect(T type, Function<T, List<T>> inspectParent,
-                                      Function<T, T> superclass, Function<T, Iterable<T>> interfaces) {
+
+    public static <T> List<T> inspect(T type, Function<T, List<T>> inspectParent, Function<T, T> superclass, Function<T, Iterable<T>> interfaces) {
         var types = new LinkedHashSet<T>();
         types.add(type);
         T parent = superclass.apply(type);
@@ -81,10 +78,8 @@ public final class ContractResolver {
             error.initCause(failure);
             throw error;
         }
-        if (contract == target || contract.isInterface() || Modifier.isAbstract(contract.getModifiers())
-                || !target.isAssignableFrom(contract)) {
-            throw new UsageError("Contract " + contract.getName() + " must be a concrete class that "
-                    + (target.isInterface() ? "implements " : "extends ") + target.getName());
+        if (contract == target || contract.isInterface() || Modifier.isAbstract(contract.getModifiers()) || !target.isAssignableFrom(contract)) {
+            throw new UsageError("Contract " + contract.getName() + " must be a concrete class that " + (target.isInterface() ? "implements " : "extends ") + target.getName());
         }
         return contract;
     }

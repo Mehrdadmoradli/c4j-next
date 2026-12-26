@@ -14,10 +14,6 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Run the full MVP behavior check with {@code mvn "-Dit.test=MvpBehaviorSuite" verify}.
- * Each fixture runs in its own JVM with the packaged agent and assertions enabled.
- */
 class MvpBehaviorSuite {
     @TempDir Path temp;
 

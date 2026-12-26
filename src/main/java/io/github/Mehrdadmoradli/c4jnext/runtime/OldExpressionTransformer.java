@@ -19,7 +19,6 @@ import java.util.WeakHashMap;
 
 import static org.objectweb.asm.Opcodes.*;
 
-/** Replaces each supported argument expression with a lookup of its entry value. */
 public final class OldExpressionTransformer implements ClassFileTransformer {
     static final String OLD_DESCRIPTOR = "(Ljava/lang/Object;)Ljava/lang/Object;";
     private static final String CONDITION = Type.getInternalName(Condition.class);
@@ -50,8 +49,7 @@ public final class OldExpressionTransformer implements ClassFileTransformer {
     }
 
     @Override
-    public byte[] transform(Module module, ClassLoader loader, String name, Class<?> redefining,
-                            ProtectionDomain domain, byte[] bytecode) {
+    public byte[] transform(Module module, ClassLoader loader, String name, Class<?> redefining, ProtectionDomain domain, byte[] bytecode) {
         if (loader == null || name == null || !referencesCondition(bytecode)) {
             return null;
         }
@@ -97,14 +95,12 @@ public final class OldExpressionTransformer implements ClassFileTransformer {
         }
         byte[] transformed = null;
         if (rewritten) {
-            // The replaced expression still leaves one Object on the stack, so its stack map is unchanged.
             var writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
             model.accept(writer);
             transformed = writer.toByteArray();
         }
         synchronized (BY_LOADER) {
-            BY_LOADER.computeIfAbsent(loader, ignored -> new HashMap<>())
-                    .put(model.name.replace('/', '.'), Map.copyOf(methods));
+            BY_LOADER.computeIfAbsent(loader, ignored -> new HashMap<>()).put(model.name.replace('/', '.'), Map.copyOf(methods));
         }
         return transformed;
     }
@@ -112,8 +108,7 @@ public final class OldExpressionTransformer implements ClassFileTransformer {
     private static Argument argumentOf(MethodInsnNode old, Set<LabelNode> boundaries) {
         AbstractInsnNode value = previous(old, boundaries);
         String boxed = null;
-        if (value instanceof MethodInsnNode box && box.getOpcode() == INVOKESTATIC
-                && box.name.equals("valueOf") && box.desc.length() >= 4) {
+        if (value instanceof MethodInsnNode box && box.getOpcode() == INVOKESTATIC && box.name.equals("valueOf") && box.desc.length() >= 4) {
             String primitive = box.desc.substring(1, 2);
             if (box.owner.equals(wrapper(primitive)) && box.desc.equals("(" + primitive + ")L" + box.owner + ";")) {
                 boxed = primitive;
@@ -122,9 +117,7 @@ public final class OldExpressionTransformer implements ClassFileTransformer {
         }
 
         String unboxed = null;
-        if (boxed != null && value instanceof MethodInsnNode unbox && unbox.getOpcode() == INVOKEVIRTUAL
-                && unbox.owner.equals(wrapper(boxed)) && unbox.name.equals(unboxName(boxed))
-                && unbox.desc.equals("()" + boxed)) {
+        if (boxed != null && value instanceof MethodInsnNode unbox && unbox.getOpcode() == INVOKEVIRTUAL && unbox.owner.equals(wrapper(boxed)) && unbox.name.equals(unboxName(boxed)) && unbox.desc.equals("()" + boxed)) {
             unboxed = "L" + unbox.owner + ";";
             value = previous(unbox, boundaries);
         }
@@ -132,20 +125,15 @@ public final class OldExpressionTransformer implements ClassFileTransformer {
         if (value instanceof FieldInsnNode field && field.getOpcode() == GETFIELD) {
             return readArgument(value, member(field), field.desc, false, boxed, unboxed, boundaries);
         }
-        if (value instanceof MethodInsnNode getter && getter.getOpcode() == INVOKEVIRTUAL
-                && getter.desc.startsWith("()") && !getter.desc.equals("()V")) {
-            return readArgument(value, new Member(getter.owner, getter.name, getter.desc),
-                    getter.desc.substring(2), true, boxed, unboxed, boundaries);
+        if (value instanceof MethodInsnNode getter && getter.getOpcode() == INVOKEVIRTUAL && getter.desc.startsWith("()") && !getter.desc.equals("()V")) {
+            return readArgument(value, new Member(getter.owner, getter.name, getter.desc), getter.desc.substring(2), true, boxed, unboxed, boundaries);
         }
         return unboxed == null ? literalArgument(value, boxed) : null;
     }
 
-    private static Argument readArgument(AbstractInsnNode value, Member member, String descriptor, boolean getter,
-                                         String boxed, String unboxed, Set<LabelNode> boundaries) {
-        boolean compatible = unboxed != null ? descriptor.equals(unboxed)
-                : boxed != null ? descriptor.equals(boxed) : isReference(descriptor);
-        if (!compatible || !(previous(value, boundaries) instanceof FieldInsnNode target)
-                || target.getOpcode() != GETFIELD) {
+    private static Argument readArgument(AbstractInsnNode value, Member member, String descriptor, boolean getter, String boxed, String unboxed, Set<LabelNode> boundaries) {
+        boolean compatible = unboxed != null ? descriptor.equals(unboxed) : boxed != null ? descriptor.equals(boxed) : isReference(descriptor);
+        if (!compatible || !(previous(value, boundaries) instanceof FieldInsnNode target) || target.getOpcode() != GETFIELD) {
             return null;
         }
         AbstractInsnNode load = previous(target, boundaries);
@@ -191,13 +179,11 @@ public final class OldExpressionTransformer implements ClassFileTransformer {
         return literal == null ? null : new Argument(value, null, literal, boxed);
     }
 
-    private static void replace(InsnList instructions, AbstractInsnNode first, MethodInsnNode call,
-                                String owner, String key) {
+    private static void replace(InsnList instructions, AbstractInsnNode first, MethodInsnNode call, String owner, String key) {
         var lookup = new InsnList();
         lookup.add(new LdcInsnNode(Type.getObjectType(owner)));
         lookup.add(new LdcInsnNode(key));
-        lookup.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "oldValue",
-                "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Object;", false));
+        lookup.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "oldValue", "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Object;", false));
         for (var instruction = first; instruction != call;) {
             var next = instruction.getNext();
             if (instruction.getOpcode() >= 0) {
