@@ -20,12 +20,10 @@ final class InheritedMethodDelegates {
     private InheritedMethodDelegates() {}
 
     static DynamicType.Builder<?> addTo(DynamicType.Builder<?> builder, TypeDescription type) {
-        var inheritedTypes = type.getSuperClass() == null ? List.<TypeDescription>of()
-                : orderedTypes(type.getSuperClass().asErasure());
+        var inheritedTypes = type.getSuperClass() == null ? List.<TypeDescription>of() : orderedTypes(type.getSuperClass().asErasure());
         var introduced = new ArrayList<MethodDescription.InDefinedShape>();
         for (var target : orderedTypes(type)) {
-            if (inheritedTypes.contains(target)
-                    || !target.getDeclaredAnnotations().isAnnotationPresent(ContractReference.class)) {
+            if (inheritedTypes.contains(target) || !target.getDeclaredAnnotations().isAnnotationPresent(ContractReference.class)) {
                 continue;
             }
             var reference = target.getDeclaredAnnotations().ofType(ContractReference.class);
@@ -34,15 +32,12 @@ final class InheritedMethodDelegates {
                 continue;
             }
             TypeDescription contract = value.resolve(TypeDescription.class);
-            if (contract.isInterface() || contract.isAbstract()
-                    || contract.isAssignableFrom(type) || !target.isAssignableFrom(contract)) {
+            if (contract.isInterface() || contract.isAbstract() || contract.isAssignableFrom(type) || !target.isAssignableFrom(contract)) {
                 continue;
             }
-            for (var owner = contract; owner != null && !owner.equals(target) && !owner.represents(Object.class);
-                 owner = owner.getSuperClass() == null ? null : owner.getSuperClass().asErasure()) {
+            for (var owner = contract; owner != null && !owner.equals(target) && !owner.represents(Object.class); owner = owner.getSuperClass() == null ? null : owner.getSuperClass().asErasure()) {
                 for (var check : owner.getDeclaredMethods()) {
-                    if (check.isMethod() && eligible(check)
-                            && !check.getDeclaredAnnotations().isAnnotationPresent(ClassInvariant.class)) {
+                    if (check.isMethod() && eligible(check) && !check.getDeclaredAnnotations().isAnnotationPresent(ClassInvariant.class)) {
                         introduced.add(check);
                     }
                 }
@@ -60,13 +55,10 @@ final class InheritedMethodDelegates {
             }
             var method = node.getRepresentative().asDefined();
             var owner = method.getDeclaringType();
-            if (owner.equals(type) || owner.isInterface() || method.isFinal() || !eligible(method)
-                    || !method.isVisibleTo(type)
-                    || introduced.stream().noneMatch(check -> matches(method, check))) {
+            if (owner.equals(type) || owner.isInterface() || method.isFinal() || !eligible(method) || !method.isVisibleTo(type) || introduced.stream().noneMatch(check -> matches(method, check))) {
                 continue;
             }
-            int modifiers = Opcodes.ACC_SYNTHETIC
-                    | (method.getModifiers() & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_VARARGS));
+            int modifiers = Opcodes.ACC_SYNTHETIC | (method.getModifiers() & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_VARARGS));
             builder = builder.defineMethod(method.getName(), method.getReturnType().asErasure(), modifiers)
                     .withParameters(method.getParameters().asTypeList().asErasures())
                     .intercept(advice.wrap(SuperMethodCall.INSTANCE));
@@ -75,25 +67,20 @@ final class InheritedMethodDelegates {
     }
 
     private static boolean eligible(MethodDescription method) {
-        return !method.isStatic() && !method.isPrivate() && !method.isAbstract() && !method.isNative()
-                && !method.isBridge() && !method.isSynthetic();
+        return !method.isStatic() && !method.isPrivate() && !method.isAbstract() && !method.isNative() && !method.isBridge() && !method.isSynthetic();
     }
 
     private static boolean matches(MethodDescription left, MethodDescription right) {
         var a = left.getReturnType().asErasure();
         var b = right.getReturnType().asErasure();
-        return left.getName().equals(right.getName())
-                && left.getParameters().asTypeList().asErasures().equals(right.getParameters().asTypeList().asErasures())
-                && (a.isAssignableFrom(b) || b.isAssignableFrom(a));
+        return left.getName().equals(right.getName()) && left.getParameters().asTypeList().asErasures().equals(right.getParameters().asTypeList().asErasures()) && (a.isAssignableFrom(b) || b.isAssignableFrom(a));
     }
 
     private static List<TypeDescription> orderedTypes(TypeDescription type) {
         return orderedTypes(type, new HashMap<>());
     }
 
-    private static List<TypeDescription> orderedTypes(TypeDescription type,
-                                                       HashMap<TypeDescription, List<TypeDescription>> cache) {
-        // Recursive calls can add other keys, so avoid computeIfAbsent on the mutable map.
+    private static List<TypeDescription> orderedTypes(TypeDescription type, HashMap<TypeDescription, List<TypeDescription>> cache) {
         var existing = cache.get(type);
         if (existing != null) {
             return existing;

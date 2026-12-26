@@ -14,8 +14,7 @@ public final class ContractRuntime {
     private ContractRuntime() {}
 
     public static InvocationContext enter(Object target, Method method, Object[] arguments, boolean delegate) {
-        // Calls from contract code run their bodies under the active evaluation.
-        // Calls from application bodies enter normally and get their own frame.
+
         if (evaluating()) {
             return null;
         }
@@ -120,12 +119,10 @@ public final class ContractRuntime {
         return frame != null && frame.phase == POST ? frame.result : null;
     }
 
-    /** Called by rewritten old() sites in contract bytecode. */
     public static Object oldValue(Class<?> owner, String site) {
         var frame = current();
         if (frame == null || frame.phase != POST || frame.oldValues == null) {
-            throw new UsageError("old() is only available in an active contract postcondition: "
-                    + owner.getName() + "." + site);
+            throw new UsageError("old() is only available in an active contract postcondition: "  + owner.getName() + "." + site);
         }
         return frame.oldValues.get(owner, site);
     }

@@ -9,6 +9,7 @@ record MethodContractPlan(List<Check> checks, List<ContractBinding> invariants) 
         invariants = List.copyOf(invariants);
     }
 
-    record Check(ContractBinding binding, Method method, boolean pre, boolean post,
-                 List<OldValueStore.Capture> captures) {}
+    record Check(ContractBinding binding, Method method, boolean pre, boolean post, List<OldValueStore.Capture> captures) {
+
+    }
 }
